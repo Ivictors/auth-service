@@ -1,17 +1,16 @@
 package com.empreendedorismo.authservice.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.empreendedorismo.authservice.model.User;
 import com.empreendedorismo.authservice.model.User.DocumentType;
 import com.empreendedorismo.authservice.model.User.Role;
 import com.empreendedorismo.authservice.model.User.UserStatus;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("User Entity Tests")
 class UserEntityTest {
@@ -26,19 +25,20 @@ class UserEntityTest {
             UUID id = UUID.randomUUID();
             OffsetDateTime now = OffsetDateTime.now();
 
-            User user = User.builder()
-                    .id(id)
-                    .name("Maria Silva")
-                    .email("maria@example.com")
-                    .passwordHash("$2a$12$hashed")
-                    .document("52998224725")
-                    .documentType(DocumentType.CPF)
-                    .phone("+5511999999999")
-                    .role(Role.LOJISTA)
-                    .status(UserStatus.ACTIVE)
-                    .createdAt(now)
-                    .updatedAt(now)
-                    .build();
+            User user =
+                    User.builder()
+                            .id(id)
+                            .name("Maria Silva")
+                            .email("maria@example.com")
+                            .passwordHash("$2a$12$hashed")
+                            .document("52998224725")
+                            .documentType(DocumentType.CPF)
+                            .phone("+5511999999999")
+                            .role(Role.LOJISTA)
+                            .status(UserStatus.ACTIVE)
+                            .createdAt(now)
+                            .updatedAt(now)
+                            .build();
 
             assertThat(user.getId()).isEqualTo(id);
             assertThat(user.getName()).isEqualTo("Maria Silva");
@@ -54,15 +54,16 @@ class UserEntityTest {
         @Test
         @DisplayName("should default status to ACTIVE")
         void shouldDefaultStatusToActive() {
-            User user = User.builder()
-                    .name("Test")
-                    .email("test@test.com")
-                    .passwordHash("hash")
-                    .document("52998224725")
-                    .documentType(DocumentType.CPF)
-                    .phone("+5511999999999")
-                    .role(Role.CLIENTE)
-                    .build();
+            User user =
+                    User.builder()
+                            .name("Test")
+                            .email("test@test.com")
+                            .passwordHash("hash")
+                            .document("52998224725")
+                            .documentType(DocumentType.CPF)
+                            .phone("+5511999999999")
+                            .role(Role.CLIENTE)
+                            .build();
 
             assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
         }
@@ -75,19 +76,26 @@ class UserEntityTest {
         @Test
         @DisplayName("Role should have LOJISTA, CLIENTE, ADMIN")
         void shouldHaveAllRoles() {
-            assertThat(Role.values()).containsExactly(Role.LOJISTA, Role.CLIENTE, Role.ADMIN);
+            Role[] roles = Role.values();
+
+            assertThat(roles).containsExactly(Role.LOJISTA, Role.CLIENTE, Role.ADMIN);
         }
 
         @Test
         @DisplayName("DocumentType should have CPF, CNPJ")
         void shouldHaveAllDocumentTypes() {
-            assertThat(DocumentType.values()).containsExactly(DocumentType.CPF, DocumentType.CNPJ);
+            DocumentType[] types = DocumentType.values();
+
+            assertThat(types).containsExactly(DocumentType.CPF, DocumentType.CNPJ);
         }
 
         @Test
         @DisplayName("UserStatus should have ACTIVE, SUSPENDED, DELETED")
         void shouldHaveAllStatuses() {
-            assertThat(UserStatus.values()).containsExactly(UserStatus.ACTIVE, UserStatus.SUSPENDED, UserStatus.DELETED);
+            UserStatus[] statuses = UserStatus.values();
+
+            assertThat(statuses)
+                    .containsExactly(UserStatus.ACTIVE, UserStatus.SUSPENDED, UserStatus.DELETED);
         }
     }
 
@@ -96,23 +104,42 @@ class UserEntityTest {
     class UserStatusTransition {
 
         @Test
-        @DisplayName("should change user status")
-        void shouldChangeStatus() {
-            User user = User.builder()
-                    .name("Test")
-                    .email("test@test.com")
-                    .passwordHash("hash")
-                    .document("52998224725")
-                    .documentType(DocumentType.CPF)
-                    .phone("+5511999999999")
-                    .role(Role.LOJISTA)
-                    .status(UserStatus.ACTIVE)
-                    .build();
+        @DisplayName("should change user status from ACTIVE to SUSPENDED")
+        void shouldChangeStatusFromActiveToSuspended() {
+            User user =
+                    User.builder()
+                            .name("Test")
+                            .email("test@test.com")
+                            .passwordHash("hash")
+                            .document("52998224725")
+                            .documentType(DocumentType.CPF)
+                            .phone("+5511999999999")
+                            .role(Role.LOJISTA)
+                            .status(UserStatus.ACTIVE)
+                            .build();
 
             user.setStatus(UserStatus.SUSPENDED);
+
             assertThat(user.getStatus()).isEqualTo(UserStatus.SUSPENDED);
+        }
+
+        @Test
+        @DisplayName("should change user status from SUSPENDED to DELETED")
+        void shouldChangeStatusFromSuspendedToDeleted() {
+            User user =
+                    User.builder()
+                            .name("Test")
+                            .email("test@test.com")
+                            .passwordHash("hash")
+                            .document("52998224725")
+                            .documentType(DocumentType.CPF)
+                            .phone("+5511999999999")
+                            .role(Role.LOJISTA)
+                            .status(UserStatus.SUSPENDED)
+                            .build();
 
             user.setStatus(UserStatus.DELETED);
+
             assertThat(user.getStatus()).isEqualTo(UserStatus.DELETED);
         }
     }

@@ -1,13 +1,13 @@
 package com.empreendedorismo.authservice.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.empreendedorismo.authservice.validator.CpfValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("AUTH-001/AUTH-002: CPF Validator")
 class CpfValidatorTest {
@@ -21,19 +21,31 @@ class CpfValidatorTest {
         @Test
         @DisplayName("AUTH-001: should validate CPF with correct check digits")
         void shouldValidateCpfWithCorrectCheckDigits() {
-            assertThat(validator.isValid("52998224725")).isTrue();
+            String validCpf = "52998224725";
+
+            boolean result = validator.isValid(validCpf);
+
+            assertThat(result).isTrue();
         }
 
         @Test
         @DisplayName("AUTH-001: should validate CPF ignoring formatting")
         void shouldValidateCpfIgnoringFormatting() {
-            assertThat(validator.isValid("529.982.247-25")).isTrue();
+            String formattedCpf = "529.982.247-25";
+
+            boolean result = validator.isValid(formattedCpf);
+
+            assertThat(result).isTrue();
         }
 
         @Test
-        @DisplayName("AUTH-001: should consider another invalidated CPF ")
-        void shouldConsiderAnotherInvalidatedCpf() {
-            assertThat(validator.isValid("115.827.380-08")).isFalse();
+        @DisplayName("AUTH-001: should validate another known valid CPF")
+        void shouldValidateAnotherKnownValidCpf() {
+            String anotherValidCpf = "26344685042";
+
+            boolean result = validator.isValid(anotherValidCpf);
+
+            assertThat(result).isTrue();
         }
     }
 
@@ -42,62 +54,105 @@ class CpfValidatorTest {
     class InvalidCpfs {
 
         @ParameterizedTest(name = "should reject CPF with all same digits: {0}")
-        @ValueSource(strings = {
-                "11111111111", "22222222222", "33333333333",
-                "44444444444", "55555555555", "66666666666",
-                "77777777777", "88888888888", "99999999999", "00000000000"
-        })
+        @ValueSource(
+                strings = {
+                    "11111111111",
+                    "22222222222",
+                    "33333333333",
+                    "44444444444",
+                    "55555555555",
+                    "66666666666",
+                    "77777777777",
+                    "88888888888",
+                    "99999999999",
+                    "00000000000"
+                })
         @DisplayName("AUTH-002: should reject CPF with all same digits")
         void shouldRejectCpfWithAllSameDigits(String cpf) {
-            assertThat(validator.isValid(cpf)).isFalse();
+
+            boolean result = validator.isValid(cpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with wrong first check digit")
         void shouldRejectCpfWithWrongFirstCheckDigit() {
-            assertThat(validator.isValid("52998224726")).isFalse();
+            String cpfWithWrongFirstDigit = "52998224726";
+
+            boolean result = validator.isValid(cpfWithWrongFirstDigit);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with wrong second check digit")
         void shouldRejectCpfWithWrongSecondCheckDigit() {
-            assertThat(validator.isValid("52998224735")).isFalse();
+            String cpfWithWrongSecondDigit = "52998224735";
+
+            boolean result = validator.isValid(cpfWithWrongSecondDigit);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with less than 11 digits")
         void shouldRejectCpfWithLessThan11Digits() {
-            assertThat(validator.isValid("5299822472")).isFalse();
+            String shortCpf = "5299822472";
+
+            boolean result = validator.isValid(shortCpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with more than 11 digits")
         void shouldRejectCpfWithMoreThan11Digits() {
-            assertThat(validator.isValid("529982247251")).isFalse();
+            String longCpf = "529982247251";
+
+            boolean result = validator.isValid(longCpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject null CPF")
         void shouldRejectNullCpf() {
-            assertThat(validator.isValid(null)).isFalse();
+            String nullCpf = null;
+
+            boolean result = validator.isValid(nullCpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject empty CPF")
         void shouldRejectEmptyCpf() {
-            assertThat(validator.isValid("")).isFalse();
+            String emptyCpf = "";
+
+            boolean result = validator.isValid(emptyCpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with only letters")
         void shouldRejectCpfWithOnlyLetters() {
-            assertThat(validator.isValid("abcdefghijk")).isFalse();
+            String lettersOnlyCpf = "abcdefghijk";
+
+            boolean result = validator.isValid(lettersOnlyCpf);
+
+            assertThat(result).isFalse();
         }
 
         @Test
         @DisplayName("AUTH-002: should reject CPF with mixed valid formatting but wrong digits")
         void shouldRejectCpfWithMixedFormatting() {
-            assertThat(validator.isValid("529.982.247-26")).isFalse();
+            String formattedInvalidCpf = "529.982.247-26";
+
+            boolean result = validator.isValid(formattedInvalidCpf);
+
+            assertThat(result).isFalse();
         }
     }
 }
