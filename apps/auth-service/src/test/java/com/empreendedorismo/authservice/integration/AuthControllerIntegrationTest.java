@@ -14,16 +14,14 @@ import com.empreendedorismo.authservice.model.User.UserStatus;
 import com.empreendedorismo.authservice.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
-import java.security.KeyFactory;
-import java.security.PrivateKey;
+
+import java.security.*;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,43 +38,23 @@ import org.springframework.test.web.servlet.ResultActions;
 @DisplayName("AUTH Integration Tests — AuthController")
 class AuthControllerIntegrationTest {
 
-    private static final String TEST_PRIVATE_KEY_PEM =
-            "-----BEGIN PRIVATE KEY-----\n"
-                    + "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQChszH8FiVBCYRO\n"
-                    + "vDrOkclyyVxxcUxoaE+fE4jYTnJPWg+w8edaKD/jE4g8K8IV4gXr9w4hpUyAUnz0\n"
-                    + "VsPrPj8sGU0OU317lv1r1JIRCF64YrBntBY6ldKby2wuWqFUW2EQcJrqe0u8c2AF\n"
-                    + "umNxn3u1wCF1ahhDtbHbpRaAbEGj6hOOgdmBXN3PgL0FGRJ/2z7v65TfCJyzvIvs\n"
-                    + "SNqnhan6TDvDyxoqtkKqzFJZGIk+m5ZwNtUAYB0dqrGm0zvC5iqgrnqn4kNtJnmH\n"
-                    + "4njkutxwqV30PhbQxQTWciVDnqviPHADGwaCsMLvuHjELR9hF+hUSTjd5htGCp8u\n"
-                    + "HxvtGkaLAgMBAAECggEACM1X4biU45LwjFarvtXpyOFUMmqv9ZkECI1ILDos98vX\n"
-                    + "wdKRPPOm8qX8CwZ4xLcuildDAirc3Llgyu40MQiM6Mohyy9ZS9J+zhFeuCWj/laE\n"
-                    + "8sg3U44XTlrG80kEsjJdOMdgb3Yxu7ruFbG9OxCq68xfJeSWGI159pJohKof8puz\n"
-                    + "rA31DnH6FhH/Lxt+IX67osReWJj0yLqwv/j4FQePvx7aCZSSOG1LXPTqv1kB8SJl\n"
-                    + "buKum410kciHkvOEGI7OB9ZWcNca5hWpaTwnSLsfLIJs5BvJCaeNVfpNVXfAxrv8\n"
-                    + "Dj401wjXz8mhnNW8AkVie2jNGLYWhBlLgk87Uuu5lQKBgQDZzyOPKwhOPfTHEUB8\n"
-                    + "uXlahuTipDEi8IaKcPeeEd3Kswl0F+WreJcdZelBPBo2AT6nwes7xc02XnJPkh+c\n"
-                    + "lx2M1paVBcU7ciGLVCHfRiQy6NEF8pCxQnaboIs7n+8lJ0iXMsN+4y+J0yfk7TBD\n"
-                    + "0fu8vLmXJwm1WExzuHONTrDg3wKBgQC+DXf43KkgX+thw0nW5aSnjwWu954mFAya\n"
-                    + "NXrst40xpQHBSjBKkLeBPvuO0N/zSa5o5ueji5XMgH7usaHJSck4T+W3sdx3hCVw\n"
-                    + "BX/DtuK7yKwTXd/56/sr2sIdJJgmt72TjNV18/zf8RU7Je77x0TgFJ3W7DNRWzmE\n"
-                    + "AK+Q53Vz1QKBgQCD8OrFi3fYjcd934GFDIXqxNRaRsRNOg8GRjB53LDSXWpYnTFP\n"
-                    + "khlYgaevEM1/8XkW/m2VI9mQGd59PTNRFGmeK0/Erl4wCI8xa6GpM0AyZr5YL/xe\n"
-                    + "pLhcxgAR+mxPwWBD10h90Pm3L+Z20wftzYIFbv2uBsPmyrplT1MQQp77WQKBgAov\n"
-                    + "PpaffJC3ky2SAYr6k3BHQc62hksUF/jLlOLKk05twUJSb3QPfUX30hM9LkMjV61X\n"
-                    + "cmJZQJXM7QBtlHXs9lOGNJE7fs0Iz9jI8qfSTSQzBMWk6jPCaZtYBb76Dw1EG2yk\n"
-                    + "x2uiv5JgoPqidcQYUaCQekTiM33QnaxtPPtO7ARhAoGACgjl5d3sJm0AWkbdJv+Z\n"
-                    + "Hc1c+3dDdBYOzv5/+Qobmr/1+HhmVSyf+bxvAsTnEybxk5T/3dFQhxreJa8+0CrK\n"
-                    + "auom5jhuxcaBmPWuJo2tr+eeS6oY4qXrG/YHXE/OUYQnASxJRvoInfth1FPMS9rD\n"
-                    + "jB55cqVFYYpRinJ+Cz6uStE=\n"
-                    + "-----END PRIVATE KEY-----";
+    private static PrivateKey dynamicPrivateKey;
+    private static PublicKey dynamicPublicKey;
 
     @Autowired private MockMvc mockMvc;
-
     @Autowired private ObjectMapper objectMapper;
-
     @Autowired private UserRepository userRepository;
-
     @Autowired private PasswordEncoder passwordEncoder;
+
+    @BeforeAll
+    static void setupDynamicKeys() throws Exception {
+        KeyPairGenerator keyGenerator = KeyPairGenerator.getInstance("RSA");
+        keyGenerator.initialize(2048);
+        KeyPair keyPair = keyGenerator.generateKeyPair();
+
+        dynamicPrivateKey = keyPair.getPrivate();
+        dynamicPublicKey = keyPair.getPublic();
+    }
 
     @BeforeEach
     void cleanUp() {
@@ -96,7 +74,6 @@ class AuthControllerIntegrationTest {
     }
 
     private String createExpiredAccessToken(String userId) throws Exception {
-        PrivateKey privateKey = readPrivateKey(TEST_PRIVATE_KEY_PEM);
         Instant now = Instant.now();
 
         return Jwts.builder()
@@ -105,7 +82,7 @@ class AuthControllerIntegrationTest {
                 .claim("role", "LOJISTA")
                 .issuedAt(Date.from(now.minusSeconds(901)))
                 .expiration(Date.from(now.minusSeconds(1)))
-                .signWith(privateKey, Jwts.SIG.RS256)
+                .signWith(dynamicPrivateKey, Jwts.SIG.RS256)
                 .compact();
     }
 
