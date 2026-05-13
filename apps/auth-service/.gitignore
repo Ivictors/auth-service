@@ -213,4 +213,3 @@ src/main/resources/data.sql
 private_key.pem
 public_key.pem
 *.pem
-src\main\resources\db\migration
