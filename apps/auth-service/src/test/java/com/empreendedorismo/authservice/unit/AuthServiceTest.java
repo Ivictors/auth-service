@@ -42,6 +42,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @DisplayName("AuthService Unit Tests")
 class AuthServiceTest {
 
+    private static final String REFRESH_TOKEN_HASH =
+            "0d9da3cc1f5e92ecbbb2c0aab31c4dfb9a9fcea5ee02a24a0dd47746ddb3af66";
+
     @Mock private UserRepository userRepository;
 
     @Mock private PasswordEncoder passwordEncoder;
@@ -88,7 +91,7 @@ class AuthServiceTest {
         return RefreshToken.builder()
                 .id(UUID.fromString("8f865f3f-d2ef-43ef-afd8-cf4c2a261ad7"))
                 .user(user)
-                .tokenHash("refresh.token")
+                .tokenHash(REFRESH_TOKEN_HASH)
                 .expiresAt(OffsetDateTime.now().plusDays(7))
                 .revoked(revoked)
                 .build();
@@ -486,7 +489,8 @@ class AuthServiceTest {
             refreshRequest.setRefreshToken("refresh.token");
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
-            when(refreshTokenRepository.findByTokenHash("refresh.token")).thenReturn(storedToken);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("new.refresh.token");
 
@@ -523,7 +527,8 @@ class AuthServiceTest {
             refreshRequest.setRefreshToken("refresh.token");
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
-            when(refreshTokenRepository.findByTokenHash("refresh.token")).thenReturn(storedToken);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
 
             Throwable thrown = catchThrowable(() -> authService.refresh(refreshRequest));
 
@@ -543,7 +548,8 @@ class AuthServiceTest {
             refreshRequest.setRefreshToken("refresh.token");
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
-            when(refreshTokenRepository.findByTokenHash("refresh.token")).thenReturn(storedToken);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("rotated.refresh.token");
 
@@ -563,7 +569,8 @@ class AuthServiceTest {
             refreshRequest.setRefreshToken("refresh.token");
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
-            when(refreshTokenRepository.findByTokenHash("refresh.token")).thenReturn(storedToken);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("rotated.refresh.token");
 
@@ -583,7 +590,8 @@ class AuthServiceTest {
             refreshRequest.setRefreshToken("refresh.token");
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
-            when(refreshTokenRepository.findByTokenHash("refresh.token")).thenReturn(storedToken);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
 
             Throwable thrown = catchThrowable(() -> authService.refresh(refreshRequest));
 
@@ -591,6 +599,52 @@ class AuthServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .hasFieldOrPropertyWithValue("errorCode", "ACCOUNT_DELETED")
                     .hasFieldOrPropertyWithValue("httpStatus", 403);
+        }
+    }
+
+    @Nested
+    @DisplayName("AUTH-013: SHA-256 hash token storage")
+    class HashTokenStorage {
+
+        @Test
+        @DisplayName("should store SHA-256 hex digest in token_hash, not raw JWT")
+        void shouldStoreHashedTokenNotPlaintext() {
+            when(cpfValidator.isValid("52998224725")).thenReturn(true);
+            when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+            when(userRepository.findByDocument(anyString())).thenReturn(Optional.empty());
+            when(passwordEncoder.encode(anyString())).thenReturn("$2a$12$hashedpassword");
+            when(jwtService.generateAccessToken(any(User.class))).thenReturn("access.token");
+            when(jwtService.generateRefreshToken(any(User.class))).thenReturn("refresh.token");
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            authService.register(registerRequest);
+
+            verify(refreshTokenRepository)
+                    .save(
+                            argThat(
+                                    rt ->
+                                            rt.getTokenHash().length() == 64
+                                                    && rt.getTokenHash().matches("[0-9a-f]+")));
+        }
+
+        @Test
+        @DisplayName("should hash token before lookup in refresh flow")
+        void shouldHashTokenBeforeLookup() {
+            User user = buildActiveUser();
+            RefreshToken storedToken = buildStoredRefreshToken(user, false);
+            RefreshRequest refreshRequest = new RefreshRequest();
+            refreshRequest.setRefreshToken("refresh.token");
+
+            when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
+            when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
+                    .thenReturn(storedToken);
+            when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
+            when(jwtService.generateRefreshToken(user)).thenReturn("new.refresh.token");
+
+            TokenResponse response = authService.refresh(refreshRequest);
+
+            assertThat(response.getAccessToken()).isEqualTo("new.access.token");
+            verify(refreshTokenRepository).findByTokenHash(REFRESH_TOKEN_HASH);
         }
     }
 

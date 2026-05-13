@@ -18,7 +18,11 @@ import com.empreendedorismo.authservice.repository.UserRepository;
 import com.empreendedorismo.authservice.security.JwtService;
 import com.empreendedorismo.authservice.validator.CnpjValidator;
 import com.empreendedorismo.authservice.validator.CpfValidator;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -129,7 +133,8 @@ public class AuthService {
             throw new BusinessException("INVALID_REFRESH_TOKEN", "Invalid refresh token", 401);
         }
 
-        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenValue);
+        String hashedToken = hashToken(tokenValue);
+        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(hashedToken);
         if (storedToken == null) {
             throw new BusinessException("INVALID_REFRESH_TOKEN", "Invalid refresh token", 401);
         }
@@ -188,13 +193,24 @@ public class AuthService {
         RefreshToken refreshToken =
                 RefreshToken.builder()
                         .user(user)
-                        .tokenHash(refreshTokenStr)
+                        .tokenHash(hashToken(refreshTokenStr))
                         .expiresAt(OffsetDateTime.now().plusSeconds(refreshTokenExpiration))
                         .revoked(false)
                         .createdAt(OffsetDateTime.now())
                         .updatedAt(OffsetDateTime.now())
                         .build();
         refreshTokenRepository.save(refreshToken);
+    }
+
+    private String hashToken(String token) {
+        try {
+            byte[] hash =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
     }
 
     private void validateDocument(String document, String documentType) {
