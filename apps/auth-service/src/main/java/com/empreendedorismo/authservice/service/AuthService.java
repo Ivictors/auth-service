@@ -1,5 +1,6 @@
 package com.empreendedorismo.authservice.service;
 
+import com.empreendedorismo.authservice.config.JwtProperties;
 import com.empreendedorismo.authservice.dto.AuthResponse;
 import com.empreendedorismo.authservice.dto.LoginRequest;
 import com.empreendedorismo.authservice.dto.ReauthResponse;
@@ -24,7 +25,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +38,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final CpfValidator cpfValidator;
     private final CnpjValidator cnpjValidator;
-
-    @Value("${jwt.refresh-token-expiration:604800}")
-    private long refreshTokenExpiration;
+    private final JwtProperties jwtProperties;
 
     public AuthService(
             UserRepository userRepository,
@@ -48,13 +46,15 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             CpfValidator cpfValidator,
-            CnpjValidator cnpjValidator) {
+            CnpjValidator cnpjValidator,
+            JwtProperties jwtProperties) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.cpfValidator = cpfValidator;
         this.cnpjValidator = cnpjValidator;
+        this.jwtProperties = jwtProperties;
     }
 
     @Transactional
@@ -87,7 +87,7 @@ public class AuthService {
         response.setRole(savedUser.getRole().name());
         response.setAccessToken(accessToken);
         response.setRefreshToken(refreshTokenStr);
-        response.setExpiresIn(900);
+        response.setExpiresIn((int) jwtProperties.getAccessTokenExpiration());
         return response;
     }
 
@@ -121,7 +121,7 @@ public class AuthService {
         TokenResponse response = new TokenResponse();
         response.setAccessToken(accessToken);
         response.setRefreshToken(refreshTokenStr);
-        response.setExpiresIn(900);
+        response.setExpiresIn((int) jwtProperties.getAccessTokenExpiration());
         return response;
     }
 
@@ -159,7 +159,7 @@ public class AuthService {
         TokenResponse response = new TokenResponse();
         response.setAccessToken(newAccessToken);
         response.setRefreshToken(newRefreshToken);
-        response.setExpiresIn(900);
+        response.setExpiresIn((int) jwtProperties.getAccessTokenExpiration());
         return response;
     }
 
@@ -185,7 +185,7 @@ public class AuthService {
 
         ReauthResponse response = new ReauthResponse();
         response.setReauthToken(reauthToken);
-        response.setExpiresIn(300);
+        response.setExpiresIn((int) jwtProperties.getReauthTokenExpiration());
         return response;
     }
 
@@ -194,7 +194,9 @@ public class AuthService {
                 RefreshToken.builder()
                         .user(user)
                         .tokenHash(hashToken(refreshTokenStr))
-                        .expiresAt(OffsetDateTime.now().plusSeconds(refreshTokenExpiration))
+                        .expiresAt(
+                                OffsetDateTime.now()
+                                        .plusSeconds(jwtProperties.getRefreshTokenExpiration()))
                         .revoked(false)
                         .createdAt(OffsetDateTime.now())
                         .updatedAt(OffsetDateTime.now())

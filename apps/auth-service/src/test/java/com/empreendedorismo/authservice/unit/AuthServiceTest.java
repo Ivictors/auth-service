@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import com.empreendedorismo.authservice.config.JwtProperties;
 import com.empreendedorismo.authservice.dto.AuthResponse;
 import com.empreendedorismo.authservice.dto.LoginRequest;
 import com.empreendedorismo.authservice.dto.ReauthResponse;
@@ -57,6 +58,8 @@ class AuthServiceTest {
 
     @Mock private CnpjValidator cnpjValidator;
 
+    @Mock private JwtProperties jwtProperties;
+
     @InjectMocks private AuthService authService;
 
     private RegisterRequest registerRequest;
@@ -71,6 +74,10 @@ class AuthServiceTest {
         registerRequest.setDocumentType("CPF");
         registerRequest.setPhone("+5511999999999");
         registerRequest.setRole("LOJISTA");
+
+        lenient().when(jwtProperties.getAccessTokenExpiration()).thenReturn(900L);
+        lenient().when(jwtProperties.getRefreshTokenExpiration()).thenReturn(604800L);
+        lenient().when(jwtProperties.getReauthTokenExpiration()).thenReturn(300L);
     }
 
     private User buildActiveUser() {
