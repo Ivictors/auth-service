@@ -134,10 +134,15 @@ public class AuthService {
         }
 
         String hashedToken = hashToken(tokenValue);
-        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(hashedToken);
-        if (storedToken == null) {
-            throw new BusinessException("INVALID_REFRESH_TOKEN", "Invalid refresh token", 401);
-        }
+        RefreshToken storedToken =
+                refreshTokenRepository
+                        .findByTokenHash(hashedToken)
+                        .orElseThrow(
+                                () ->
+                                        new BusinessException(
+                                                "INVALID_REFRESH_TOKEN",
+                                                "Invalid refresh token",
+                                                401));
         if (storedToken.isRevoked()) {
             throw new BusinessException(
                     "REVOKED_REFRESH_TOKEN", "Refresh token has been revoked", 401);

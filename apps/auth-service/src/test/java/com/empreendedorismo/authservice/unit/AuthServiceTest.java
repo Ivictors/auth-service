@@ -497,7 +497,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("new.refresh.token");
 
@@ -535,7 +535,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
 
             Throwable thrown = catchThrowable(() -> authService.refresh(refreshRequest));
 
@@ -556,7 +556,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("rotated.refresh.token");
 
@@ -577,7 +577,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("rotated.refresh.token");
 
@@ -598,7 +598,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
 
             Throwable thrown = catchThrowable(() -> authService.refresh(refreshRequest));
 
@@ -644,7 +644,7 @@ class AuthServiceTest {
 
             when(jwtService.isTokenValid("refresh.token")).thenReturn(true);
             when(refreshTokenRepository.findByTokenHash(REFRESH_TOKEN_HASH))
-                    .thenReturn(storedToken);
+                    .thenReturn(Optional.of(storedToken));
             when(jwtService.generateAccessToken(user)).thenReturn("new.access.token");
             when(jwtService.generateRefreshToken(user)).thenReturn("new.refresh.token");
 
