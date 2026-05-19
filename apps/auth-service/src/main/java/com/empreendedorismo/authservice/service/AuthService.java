@@ -221,6 +221,9 @@ public class AuthService {
     }
 
     private void validateDocument(String document, String documentType) {
+        if (documentType == null || (!"CPF".equals(documentType) && !"CNPJ".equals(documentType))) {
+            throw new BusinessException("VALIDATION_ERROR", "Document type is required", 400);
+        }
         if ("CPF".equals(documentType)) {
             if (!cpfValidator.isValid(document)) {
                 throw new BusinessException("INVALID_CPF", "Invalid CPF check digits", 400);
