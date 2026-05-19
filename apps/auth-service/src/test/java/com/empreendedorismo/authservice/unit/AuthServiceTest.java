@@ -737,7 +737,28 @@ class AuthServiceTest {
             Throwable thrown = catchThrowable(() -> authService.register(registerRequest));
 
             // Assert
-            assertThat(thrown).isInstanceOf(NullPointerException.class);
+            assertThat(thrown)
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", "VALIDATION_ERROR")
+                    .hasFieldOrPropertyWithValue("httpStatus", 400);
+
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should reject registration with invalid document type")
+        void shouldRejectInvalidDocumentType() {
+            // Arrange
+            registerRequest.setDocumentType("PASSPORT");
+
+            // Act
+            Throwable thrown = catchThrowable(() -> authService.register(registerRequest));
+
+            // Assert
+            assertThat(thrown)
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", "VALIDATION_ERROR")
+                    .hasFieldOrPropertyWithValue("httpStatus", 400);
 
             verify(userRepository, never()).save(any());
         }
