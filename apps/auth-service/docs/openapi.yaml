@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Auth Service API
+  description: Authentication and authorization microservice for the Empreendedorismo platform.
+    Provides user registration, login, token refresh, and reauthentication endpoints.
+  version: 0.1.0-SNAPSHOT
+servers:
+  - url: http://localhost:8081
+    description: Local development
+tags:
+  - name: Auth
+    description: Authentication and authorization operations
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      description: Creates a new user account and returns authentication tokens
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Invalid input or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email or document already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Authenticate user
+      description: Validates credentials and returns access and refresh tokens
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid input or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Account suspended or deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Refresh access token
+      description: Exchanges a valid refresh token for new access and refresh tokens
+      operationId: refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid input or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid or revoked refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/reauthenticate:
+    post:
+      tags:
+        - Auth
+      summary: Reauthenticate user
+      description: Requires a valid access token. Validates the user password and returns
+        a short-lived reauth token
+      operationId: reauthenticate
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReauthenticateRequest'
+      responses:
+        '200':
+          description: Reauthentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReauthResponse'
+        '400':
+          description: Invalid input or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid access token, or wrong password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - document
+        - documentType
+        - phone
+        - role
+      properties:
+        name:
+          type: string
+          description: User full name
+        email:
+          type: string
+          format: email
+          description: Must be a valid email address
+        password:
+          type: string
+          minLength: 8
+          description: Must contain uppercase, lowercase, digit, and special character
+        document:
+          type: string
+          description: CPF (11 digits) or CNPJ (14 digits)
+        documentType:
+          type: string
+          enum:
+            - CPF
+            - CNPJ
+          description: Document type
+        phone:
+          type: string
+          description: Phone number with country code
+        role:
+          type: string
+          enum:
+            - LOJISTA
+            - CLIENTE
+            - ADMIN
+          description: User role
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: Registered email address
+        password:
+          type: string
+          description: User password
+    RefreshRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          description: Valid refresh token
+    ReauthenticateRequest:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          description: Current user password for confirmation
+    AuthResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: User unique identifier
+        name:
+          type: string
+          description: User full name
+        email:
+          type: string
+          description: User email address
+        role:
+          type: string
+          description: User role (LOJISTA, CLIENTE, or ADMIN)
+        accessToken:
+          type: string
+          description: JWT access token (RS256, 15 min expiry)
+        refreshToken:
+          type: string
+          description: JWT refresh token (7 day expiry)
+        expiresIn:
+          type: integer
+          description: Access token expiry in seconds
+          example: 900
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT access token (RS256, 15 min expiry)
+        refreshToken:
+          type: string
+          description: JWT refresh token (7 day expiry)
+        expiresIn:
+          type: integer
+          description: Access token expiry in seconds
+          example: 900
+    ReauthResponse:
+      type: object
+      properties:
+        reauthToken:
+          type: string
+          description: Short-lived JWT reauth token (5 min expiry)
+        expiresIn:
+          type: integer
+          description: Reauth token expiry in seconds
+          example: 300
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Error code identifier
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              description: Human-readable error message
+              example: Invalid input data
+            details:
+              type: array
+              items:
+                $ref: '#/components/schemas/ErrorDetail'
+              description: Field-level validation errors
+            requestId:
+              type: string
+              format: uuid
+              description: Unique request identifier for tracing
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+          description: Name of the invalid field
+          example: email
+        message:
+          type: string
+          description: Validation error message for the field
+          example: Must be a valid email address
