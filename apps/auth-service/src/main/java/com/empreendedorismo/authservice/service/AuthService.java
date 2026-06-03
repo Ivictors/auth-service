@@ -194,6 +194,11 @@ public class AuthService {
         return response;
     }
 
+    @Transactional
+    public void logout(String userId) {
+        refreshTokenRepository.revokeAllByUserId(UUID.fromString(userId));
+    }
+
     private void persistRefreshToken(User user, String refreshTokenStr) {
         RefreshToken refreshToken =
                 RefreshToken.builder()

@@ -135,4 +135,23 @@ public class AuthController {
         ReauthResponse response = authService.reauthenticate(userId, request);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/logout")
+    @Operation(
+            summary = "Logout user",
+            description =
+                    "Revokes all refresh tokens for the authenticated user, invalidating all sessions")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Logout successful"),
+        @ApiResponse(
+                responseCode = "401",
+                description = "Missing or invalid access token",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<Void> logout() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String userId = (String) authentication.getPrincipal();
+        authService.logout(userId);
+        return ResponseEntity.noContent().build();
+    }
 }
