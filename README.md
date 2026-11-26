@@ -195,7 +195,7 @@ openssl rsa -in private_key.pem -pubout -out public_key.pem
 2. Configure as variáveis de ambiente ou `application.properties`:
 
 ```properties
-jwt.private-key=<conteúdo-do-private_key.pem>
+jwt.private-key=<conteudo-do-private_key.pem>
 jwt.public-key=<conteúdo-do-public_key.pem>
 jwt.access-token-expiration=900
 jwt.refresh-token-expiration=86400
@@ -203,7 +203,7 @@ jwt.reauth-token-expiration=300
 
 spring.datasource.url=jdbc:postgresql://localhost:5432/auth_db
 spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
+spring.datasource.password=<defina-localmente>
 ```
 
 3. Suba o banco com Docker:
@@ -212,7 +212,7 @@ spring.datasource.password=sua_senha
 docker run -d --name auth-db \
   -e POSTGRES_DB=auth_db \
   -e POSTGRES_USER=seu_usuario \
-  -e POSTGRES_PASSWORD=sua_senha \
+  -e POSTGRES_PASSWORD=<defina-localmente> \
   -p 5432:5432 \
   postgres:15-alpine
 ```
@@ -241,3 +241,16 @@ Após iniciar a aplicação, acesse:
 - **Checkstyle** — Verifica conformidade com Google Java Style — falha o build em violações
 - **Conventional Commits** — Histórico semântico (feat, fix, refactor, docs, test, chore)
 - **Issue Tracking** — Cada melhoria é rastreada com prioridade e classificação (H/M/L + P0-P3)
+
+## Padrão de documentação e configuração
+
+Este repositório existe para demonstrar autenticação e autorização com tokens e persistência. O README acima apresenta o escopo, a arquitetura e as tecnologias específicas do projeto; esta seção padroniza o ponto de entrada para quem deseja reproduzi-lo localmente.
+
+### Clonar e configurar
+
+~~~powershell
+git clone https://github.com/Ivictors/auth-service.git
+cd auth-service
+~~~
+
+Consulte os pré-requisitos e comandos de execução descritos neste README antes de iniciar. Use variáveis de ambiente, arquivos locais ignorados pelo Git e serviços de desenvolvimento para credenciais; não substitua placeholders por segredos no README e não versione chaves, tokens ou senhas.
